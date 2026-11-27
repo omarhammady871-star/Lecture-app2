@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جدول المحاضرات</title>
+<style>
+:root{--bg:#e9eef3;--ink:#12263f;--mute:#5d6f84;--card:#fff;--line:#d3dce6;--accent:#1f5fbf}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Tajawal,"Noto Naskh Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:env(safe-area-inset-top) 0 90px}
+header{padding:22px 20px 8px}
+header h1{font-size:26px;font-weight:800}
+header p{color:var(--mute);margin-top:4px;font-size:15px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:14px 20px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;min-width:64px;padding:10px 8px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;text-align:center}
+.day small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.day.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+.day.sel small{color:#b9c6d6}
+.day.today:not(.sel){border-color:var(--accent);color:var(--accent)}
+main{padding:4px 20px}
+.lec{display:flex;gap:14px;align-items:stretch;background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;width:100%;border:0;font:inherit;color:inherit;text-align:right}
+.lec .bar{width:5px;border-radius:3px;flex:0 0 5px}
+.lec .t{min-width:58px;font-weight:700;font-size:16px;line-height:1.4}
+.lec .t span{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.lec .i{flex:1}
+.lec h3{font-size:18px;font-weight:700}
+.lec p{color:var(--mute);font-size:14px;margin-top:3px}
+.empty{text-align:center;color:var(--mute);padding:48px 20px;line-height:1.8}
+.fab{position:fixed;left:20px;bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--accent);color:#fff;font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(31,95,191,.4)}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,20,35,.5);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{background:#fff;width:100%;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:20px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.colors{display:flex;gap:10px;margin-top:4px}
+.colors button{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.colors button.sel{border-color:var(--ink)}
+.actions{display:flex;gap:10px;margin-top:20px}
+.actions button{flex:1;padding:14px;border-radius:14px;border:0;font:inherit;font-size:16px;font-weight:700}
+.save{background:var(--accent);color:#fff}
+.del{background:#fde8e8;color:#b42318;flex:0 0 90px!important}
+.cancel{background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header><h1>جدول المحاضرات</h1><p id="sub"></p></header>
+<div class="days" id="days"></div>
+<main id="list"></main>
+<button class="fab" id="add" aria-label="إضافة محاضرة">+</button>
+
+<div class="sheet-bg" id="bg"><div class="sheet">
+  <h2 id="ttl">محاضرة جديدة</h2>
+  <label for="name">اسم المادة</label><input id="name" placeholder="مثال: تشريح">
+  <label for="day">اليوم</label><select id="day"></select>
+  <div class="row">
+    <div><label for="from">من</label><input type="time" id="from" value="09:00"></div>
+    <div><label for="to">إلى</label><input type="time" id="to" value="10:30"></div>
+  </div>
+  <div class="row">
+    <div><label for="room">القاعة</label><input id="room"></div>
+    <div><label for="prof">الدكتور</label><input id="prof"></div>
+  </div>
+  <label for="rem">التنبيه</label>
+  <select id="rem"><option value="0">بدون تنبيه</option><option value="10">قبل 10 دقائق</option><option value="15" selected>قبل 15 دقيقة</option><option value="30">قبل 30 دقيقة</option><option value="60">قبل ساعة</option></select>
+  <label for="note">ملاحظات</label><textarea id="note" rows="2"></textarea>
+  <label>اللون</label><div class="colors" id="colors"></div>
+  <div class="actions">
+    <button class="del" id="del">حذف</button>
+    <button class="cancel" id="cancel">إلغاء</button>
+    <button class="save" id="save">حفظ</button>
+  </div>
+</div></div>
+
+<script>
+const DAYS=[6,0,1,2,3,4,5];
+const NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const COLORS=['#1f5fbf','#0e9f6e','#d9480f','#8a3ffc','#c2255c','#0b7285'];
+const $=id=>document.getElementById(id);
+let lectures=[];
+try{lectures=JSON.parse(localStorage.getItem('lectures')||'[]')}catch(e){}
+let sel=new Date().getDay(),editing=null,color=COLORS[0];
+
+function save(){
+  try{localStorage.setItem('lectures',JSON.stringify(lectures))}catch(e){}
+  schedule();
+}
+function fmt(t){
+  const [h,m]=t.split(':').map(Number);
+  return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' ص':' م');
+}
+function renderDays(){
+  const today=new Date().getDay();
+  $('days').innerHTML=DAYS.map(d=>`<button class="day ${d===sel?'sel':''} ${d===today?'today':''}" data-d="${d}">${NAMES[d]}<small>${lectures.filter(l=>l.day===d).length} محاضرات</small></button>`).join('');
+  $('days').querySelectorAll('.day').forEach(b=>b.onclick=()=>{sel=+b.dataset.d;render()});
+}
+function render(){
+  renderDays();
+  const items=lectures.filter(l=>l.day===sel).sort((a,b)=>a.from.localeCompare(b.from));
+  $('sub').textContent=NAMES[sel]+' — '+(items.length?items.length+' محاضرات':'يوم فاضي');
+  $('list').innerHTML=items.length?items.map(l=>`<button class="lec" data-id="${l.id}"><div class="bar" style="background:${l.color}"></div><div class="t">${fmt(l.from)}<span>${fmt(l.to)}</span></div><div class="i"><h3>${esc(l.name)}</h3><p>${[l.room&&'قاعة '+esc(l.room),l.prof&&esc(l.prof)].filter(Boolean).join(' • ')}</p>${l.note?`<p>${esc(l.note)}</p>`:''}</div></button>`).join(''):'<div class="empty">مفيش محاضرات في اليوم ده.<br>اضغط + وضيف محاضرة.</div>';
+  $('list').querySelectorAll('.lec').forEach(b=>b.onclick=()=>openSheet(+b.dataset.id));
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+$('day').innerHTML=DAYS.map(d=>`<option value="${d}">${NAMES[d]}</option>`).join('');
+$('colors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="لون"></button>`).join('');
+$('colors').querySelectorAll('button').forEach(b=>b.onclick=()=>{color=b.dataset.c;paintColors()});
+function paintColors(){$('colors').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.c===color))}
+
+function openSheet(id){
+  editing=id||null;
+  const l=lectures.find(x=>x.id===id)||{name:'',day:sel,from:'09:00',to:'10:30',room:'',prof:'',rem:15,note:'',color:COLORS[0]};
+  $('ttl').textContent=id?'تعديل المحاضرة':'محاضرة جديدة';
+  $('name').value=l.name;$('day').value=l.day;$('from').value=l.from;$('to').value=l.to;
+  $('room').value=l.room;$('prof').value=l.prof;$('rem').value=l.rem;$('note').value=l.note;
+  color=l.color;paintColors();
+  $('del').style.display=id?'':'none';
+  $('bg').classList.add('open');
+}
+function closeSheet(){$('bg').classList.remove('open')}
+$('add').onclick=()=>openSheet();
+$('cancel').onclick=closeSheet;
+$('bg').onclick=e=>{if(e.target===$('bg'))closeSheet()};
+$('save').onclick=()=>{
+  const name=$('name').value.trim();
+  if(!name){$('name').focus();return}
+  if($('to').value<=$('from').value){alert('وقت النهاية لازم يكون بعد وقت البداية.');return}
+  const l={id:editing||(Date.now()%2000000000),name,day:+$('day').value,from:$('from').value,to:$('to').value,room:$('room').value.trim(),prof:$('prof').value.trim(),rem:+$('rem').value,note:$('note').value.trim(),color};
+  lectures=editing?lectures.map(x=>x.id===editing?l:x):[...lectures,l];
+  sel=l.day;save();closeSheet();render();
+};
+$('del').onclick=()=>{
+  if(!confirm('تحذف المحاضرة دي؟'))return;
+  lectures=lectures.filter(x=>x.id!==editing);save();closeSheet();render();
+};
+
+// Weekly notifications (works inside the Android app via Capacitor)
+async function schedule(){
+  const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+  if(!LN)return;
+  try{
+    const p=await LN.requestPermissions();
+    if(p.display!=='granted')return;
+    const pending=await LN.getPending();
+    if(pending.notifications.length)await LN.cancel({notifications:pending.notifications});
+    const list=[];
+    lectures.filter(l=>l.rem>0).forEach(l=>{
+      const [h,m]=l.from.split(':').map(Number);
+      let total=h*60+m-l.rem,day=l.day;
+      if(total<0){total+=1440;day=(day+6)%7}
+      list.push({id:l.id,title:l.name,body:`المحاضرة بتبدأ ${fmt(l.from)}${l.room?' — قاعة '+l.room:''}`,schedule:{on:{weekday:day+1,hour:Math.floor(total/60),minute:total%60},allowWhileIdle:true}});
+    });
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){console.error(e)}
+}
+render();
+</script>
+</body>
+</html>
